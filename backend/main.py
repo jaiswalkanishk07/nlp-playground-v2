@@ -3,6 +3,8 @@ import os
 import json
 import inspect
 
+import requests
+from bs4 import BeautifulSoup
 from pathlib import Path
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware

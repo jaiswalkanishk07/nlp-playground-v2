@@ -12,14 +12,64 @@ let current='mining', timer, controller, revision=0;
 const saved={};
 for(const [key,e] of Object.entries(experiments)){const b=el('button',e.name);b.dataset.key=key;b.addEventListener('click',()=>location.hash=key);$('tabs').append(b);}
 function invalidate(){clearTimeout(timer);revision++;if(controller)controller.abort();}
+
+async function scrapeWebsite() {
+
+    try {
+        const response = await fetch(
+            (window.API_BASE || "") + "/api/scrape"
+        );
+
+        if (!response.ok) {
+            throw new Error("Scraping failed");
+        }
+
+        const data = await response.json();
+
+        if (current !== "mining") return;
+
+        // Insert scraped text into the existing input
+        const input = document.querySelector(
+            '[data-field="text"]'
+        );
+
+        input.value = data.text;
+
+        // The extracted content is already plain text
+        document.querySelector(
+            '[data-field="html"]'
+        ).checked = false;
+
+        saved[current] = readInputs();
+
+        // Run the existing text mining algorithm
+        run();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
 function selectExperiment(){invalidate();const key=location.hash.slice(1);current=Object.hasOwn(experiments,key)?key:'mining';const e=experiments[current];for(const b of $('tabs').children)b.setAttribute('aria-current',String(b.dataset.key===current));$('title').textContent=e.name;$('ref').textContent=e.ref;$('objective').textContent=e.objective;$('formula').textContent=e.formula;$('task').textContent=e.task;$('controls').replaceChildren();
  for(const [name,label,type,initial,options] of e.fields){const wrap=el('label',undefined,'field');let node;const v=saved[current]?.[name]??initial;
  if(type==='area'){node=el('textarea');node.rows=name==='text'?7:4;node.maxLength=8000;node.value=v;wrap.append(label,node);}
  else if(type==='select'){node=el('select');for(const [value,caption] of options){const option=el('option',caption);option.value=value;node.append(option);}node.value=v;wrap.append(label,node);}
  else {node=el('input');node.type=type==='check'?'checkbox':type;if(type==='check'){node.checked=v;wrap.append(node,' '+label);}else if(type==='range'){[node.min,node.max,node.step]=options;node.value=v;const output=el('span',' '+v);node.addEventListener('input',()=>output.textContent=' '+node.value);wrap.append(label,output,node);}else{node.value=v;node.maxLength=8000;wrap.append(label,node);}}
  node.dataset.field=name;node.addEventListener('input',()=>{saved[current]=readInputs();invalidate();if($('live').checked){$('status').textContent='Input changed…';timer=setTimeout(run,350);}else $('status').textContent='Changed · click Run';});$('controls').append(wrap);
- }clearResults();run();}
-function readInputs(){const result={};for(const node of $('controls').querySelectorAll('[data-field]'))result[node.dataset.field]=node.type==='checkbox'?node.checked:node.type==='range'?Number(node.value):node.value;return result;}
+    }
+
+    if (current === "mining") {
+        const button = document.createElement("button");
+
+        button.textContent = "Scrape sample website";
+        button.onclick = scrapeWebsite;
+
+        $("controls").prepend(button);
+    }
+
+    clearResults();
+    run();
+}function readInputs(){const result={};for(const node of $('controls').querySelectorAll('[data-field]'))result[node.dataset.field]=node.type==='checkbox'?node.checked:node.type==='range'?Number(node.value):node.value;return result;}
 function clearResults(){for(const id of ['stages','metrics','chart','tables','observation'])$(id).replaceChildren();$('code').textContent='Run an experiment to inspect the Python function.';}
 async function run(){invalidate();const id=revision;controller=new AbortController();$('status').textContent='Computing in Python…';const start=performance.now();
  try{const base=(window.API_BASE||'').replace(/\/$/,'');const response=await fetch(base+'/api/'+current,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(readInputs()),signal:controller.signal});const data=await response.json();if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'Request failed');if(id!==revision)return;render(data);$('status').textContent='Python complete · '+Math.round(performance.now()-start)+' ms round trip';}
