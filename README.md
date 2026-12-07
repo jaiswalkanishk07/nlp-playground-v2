@@ -59,6 +59,6 @@ When developing locally after setting a production URL, restore `window.API_BASE
 - `ModuleNotFoundError`: select the virtual environment and install requirements.
 - Missing NLTK data: run the downloader above; the API reports missing resources instead of fabricating tags.
 - Failed to fetch / CORS: confirm backend `/api/health`, the HTTPS URL in `config.js` and the origin setting. A sleeping instance may take time to wake.
-- 404 on Netlify API: `config.js` is still empty, or the wrong folder was published.
+- 404 on Netlify API: `config.js` is still empty, or the wrong folder was published. Create config.js in `frontend/config.js`, then add `window.API_BASE = "<your_render_link_here>";`
 - Empty/zero TF-IDF vectors: mathematically valid when all terms occur in every document; cosine is undefined, marked —.
 - This starter deliberately excludes arbitrary URL fetching, Twitter credentials, LSA/LDA, Word2Vec and neural LSTM/CNN training. The PDF points to external exercise notebooks which were not provided. The algorithms here are independently written and aligned with the lecture material, not claimed to be those notebooks.
