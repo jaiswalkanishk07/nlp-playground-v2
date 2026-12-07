@@ -27,6 +27,39 @@ app.add_middleware(
     allow_headers=['Content-Type']
 )
 
+@app.get('/api/scrape')
+def scrape():
+
+    url = "https://quotes.toscrape.com/"
+
+    try:
+        # Download the webpage
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+
+    except requests.RequestException:
+        raise HTTPException(502, "Unable to download webpage")
+
+    # Parse the HTML
+    soup = BeautifulSoup(response.text, 'html.parser')
+
+    # Find the required HTML elements
+    quotes = soup.find_all('span', class_='text')
+
+    # Extract plain text
+    text = ""
+
+    for quote in quotes:
+        text += quote.get_text(strip=True) + "\n"
+
+    if not text:
+        raise HTTPException(502, "No quotes found")
+
+    return {
+        "source": url,
+        "text": text.strip(),
+        "count": len(quotes)
+    }
 
 # Check whether the backend is running
 @app.get('/api/health')
